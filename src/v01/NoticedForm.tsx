@@ -19,6 +19,7 @@ export function NoticedForm({ onSubmit }: { onSubmit: (n: Draft) => void }) {
   const [nurseNow, setNurseNow] = useState<boolean | null>(null);
   const [by, setBy] = useState('');
   const [sent, setSent] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const ready = res && category && detail.trim() && nurseNow !== null;
 
   if (sent) {
@@ -32,6 +33,8 @@ export function NoticedForm({ onSubmit }: { onSubmit: (n: Draft) => void }) {
     );
   }
 
+  if (printing) return <PrintSlips onDone={() => setPrinting(false)} />;
+
   return (
     <div className="form-phone">
       <div className="page">
@@ -39,6 +42,7 @@ export function NoticedForm({ onSubmit }: { onSubmit: (n: Draft) => void }) {
           <h2 style={{ margin: 0 }}>I Noticed</h2><img src={logoImg} alt="CareShift" style={{ width: 110 }} />
         </div>
         <p className="sm">Saw something small about a resident? Tell us in under a minute. Same questions as the paper slip.</p>
+        <button className="cite" onClick={() => setPrinting(true)}>🖨 Print the paper slip (for the locked box)</button>
 
         <label className="q">1. Room and first name</label>
         <select value={res} onChange={(e) => setRes(e.target.value)}>
@@ -79,6 +83,34 @@ export function NoticedForm({ onSubmit }: { onSubmit: (n: Draft) => void }) {
           }}>Send</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** V.2 (D8): the paper "I Noticed" slip, printable from the app (2 per letter page). */
+function PrintSlips({ onDone }: { onDone: () => void }) {
+  const box = (t: string) => <span className="pbox">☐ {t}</span>;
+  const slip = (
+    <div className="pslip">
+      <div className="phead"><b>I Noticed</b><span>CareShift · Maple Wing</span></div>
+      <div className="pline">1. Room and first name: ______________________________</div>
+      <div className="pline">2. What did you notice? {NOTICE_CATEGORIES.map((c) => <React.Fragment key={c}>{box(c)} </React.Fragment>)}</div>
+      <div className="pline">3. What did you see or hear? (1–2 sentences)<br />______________________________________________________________<br />______________________________________________________________</div>
+      <div className="pline">4. Time: __________ Place: ______________________________</div>
+      <div className="pline">5. Who should see this? {NOTICE_SEE.map((c) => <React.Fragment key={c}>{box(c)} </React.Fragment>)}</div>
+      <div className="pline">6. Does a nurse need to know right now? {box('Yes')} {box('No')}</div>
+      <div className="purgent">If YES: tell a nurse in person now. Don't wait for the box. This slip is only the written record.</div>
+      <div className="pline">Your first name and role (optional): ______________________</div>
+      <div className="pfoot">Drop in the locked box behind the nurses' station. Reviewed at the mid-shift huddle and before handoff.</div>
+    </div>
+  );
+  return (
+    <div className="print-area">
+      <div className="noprint" style={{ display: 'flex', gap: 8, justifyContent: 'center', margin: 12 }}>
+        <button className="btn" onClick={onDone}>← Back to form</button>
+        <button className="btn pri" onClick={() => window.print()}>Print</button>
+      </div>
+      {slip}{slip}
     </div>
   );
 }

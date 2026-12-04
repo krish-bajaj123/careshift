@@ -185,6 +185,18 @@ Modify any resident values or task timings in `src/logic/syntheticData.ts`. Clic
 2. **Audio Autoplay Restrictions**: The audio alert chime for Help calls utilizes the browser Audio API. Modern browsers block autoplay until the user interacts with the page (e.g. clicking any button).
 3. **Session State In-Memory**: CareShift v0.0 operates as an in-memory clinical simulation. Full page reloads reset the simulation back to the `INITIAL_SIMULATED_TIME` baseline unless running within an active single-page session.
 
+## V.2 (PO2 round 2, after Demo Day)
+
+Live demo: https://claude.ai/artifact/VbFAtmMCb9LXmSbezj2V1T (rules + solver in the browser). For the Gemini agent run it locally: `npm install --legacy-peer-deps`, put `GEMINI_API_KEY=...` in `.env`, `npm run dev`, open http://localhost:3000.
+
+Changes from Demo Day feedback (D8), full table in `CHANGELOG-feedback.md`:
+- **Grounded family recap.** Every line of the weekly recap cites the nurse-reviewed staff notes it came from ("Based on 3 staff notes"). The AI draft is held until the charge nurse approves it, and families can flag a line that looks wrong.
+- **Deferral pattern alerts.** The charge nurse board flags the same task handed off 3 shifts in a row, and anyone handing off at least twice the unit's typical amount, worded as workload, never a ranking. Thresholds live in `PATTERN` in `src/v01/data.ts`.
+- **Urgent I Noticed goes out at once.** A form marked "nurse needed now" alerts the charge nurse immediately instead of waiting for the review time.
+- **Printable paper slip** from the I Noticed form page.
+- **EHR export.** "Export shift to EHR" builds an HL7 FHIR R4 Bundle (Task, Communication, Observation) and a CSV for import into a charting system like PointClickCare. Nothing is sent anywhere.
+- **Display options.** Dark, high contrast and larger text (A+) in the top bar.
+
 ## V.1 (final prototype)
 
 Live demo (no install, no AI key): https://claude.ai/artifact/VbFAtmMCb9LXmSbezj2V1T

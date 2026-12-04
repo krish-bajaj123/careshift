@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './v01.css';
 import { initialTasks, initialNotes, Task, STAFF, SHIFT, Approval, AuditRow, isCharge, staffShort, taskVersion, Noticed, initialNoticed, slipsInBox, RESIDENTS } from './data';
 import { NoticedForm } from './NoticedForm';
@@ -27,6 +27,18 @@ export function V01App({ onLegacy }: { onLegacy: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [key, setKey] = useState(0);
   const [viewAs, setViewAs] = useState(() => (location.hash === '#charge' ? 's4' : 's1'));
+  // V.2
+  const [recapApproved, setRecapApproved] = useState(false);
+  const [familyFlags, setFamilyFlags] = useState<{ line: string; note: string }[]>([]);
+  const [urgentIds, setUrgentIds] = useState<string[]>([]);
+  const [display, setDisplay] = useState<'standard' | 'dark' | 'contrast'>(() => { try { return (localStorage.getItem('cs-display') as any) || 'standard'; } catch { return 'standard'; } });
+  const [bigText, setBigText] = useState(false);
+  // Dark mode inverts the page at the root element so fixed bars keep working; photos are flipped back in CSS.
+  useEffect(() => {
+    document.documentElement.classList.toggle('cs-dark', display === 'dark');
+    return () => document.documentElement.classList.remove('cs-dark');
+  }, [display]);
+  const setDisplayMode = (d: typeof display) => { setDisplay(d); try { localStorage.setItem('cs-display', d); } catch { /* storage can be blocked */ } };
 
   const toast = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 2600); };
   const log = (text: string) => setAudit((a) => [...a, { at: SHIFT.now, text }]);
@@ -113,8 +125,11 @@ export function V01App({ onLegacy }: { onLegacy: () => void }) {
 
   /** "I Noticed": a staff member sends the form (QR code) */
   const submitNoticed = (n: Omit<Noticed, 'id' | 'status' | 'received' | 'source'>) => {
-    setNoticed((ns) => [...ns, { ...n, id: `n${ns.length + 10}`, source: 'form', received: SHIFT.now, status: 'new' }]);
-    log(`New I Noticed form from ${n.by} about Rm ${RESIDENTS[n.res].room}${n.nurseNow ? ' (nurse needed now)' : ''}`);
+    const id = `n${noticed.length + 10}`;
+    setNoticed((ns) => [...ns, { ...n, id, source: 'form', received: SHIFT.now, status: 'new' }]);
+    // V.2 (D8): urgent forms don't wait for the set review time; the charge nurse is alerted at once
+    if (n.nurseNow) setUrgentIds((u) => [...u, id]);
+    log(`New I Noticed form from ${n.by} about Rm ${RESIDENTS[n.res].room}${n.nurseNow ? ' (nurse needed now, charge nurse alerted)' : ''}`);
   };
   /** The reviewer empties the locked box and scans the paper slips in one batch. */
   const scanSlips = () => {
@@ -158,25 +173,31 @@ export function V01App({ onLegacy }: { onLegacy: () => void }) {
     toast(`Reviewed · thank-you sent to ${n.by.split(',')[0]}`);
   };
 
-  const reset = () => { setTasks(initialTasks()); setRead(false); setHand([]); setApproved(false); setVisits(START_VISITS); setApprovals([]); setAudit([]); setNoticed(initialNoticed()); setBoxEmpty(false); setKey((k) => k + 1); toast('Demo reset'); };
+  const reset = () => { setTasks(initialTasks()); setRead(false); setHand([]); setApproved(false); setVisits(START_VISITS); setApprovals([]); setAudit([]); setNoticed(initialNoticed()); setBoxEmpty(false); setRecapApproved(false); setFamilyFlags([]); setUrgentIds([]); setKey((k) => k + 1); toast('Demo reset'); };
 
   return (
-    <div className="v01" style={{ background: view === 'fam' ? '#e9e5de' : '#f4f1ec' }}>
+    <div className={`v01 disp-${display}${bigText ? ' big' : ''}`} style={{ background: view === 'fam' ? '#e9e5de' : '#f4f1ec' }}>
       <div className="demo">Demo view:
         <button className={view === 'care' ? 'on' : ''} onClick={() => setView('care')}>Care team (tablet)</button>
         <button className={view === 'fam' ? 'on' : ''} onClick={() => setView('fam')}>Family (phone)</button>
         <button className={view === 'form' ? 'on' : ''} onClick={() => setView('form')}>I Noticed form (QR)</button>
         {view === 'care' && <>View as:{VIEW_AS.map((id) => <button key={id} className={viewAs === id ? 'on' : ''} onClick={() => setViewAs(id)}>{STAFF[id].name} ({isCharge(id) ? 'charge' : STAFF[id].role})</button>)}</>}
         <button onClick={reset}>Reset demo</button>
+        <label className="disp">Display <select value={display} onChange={(e) => setDisplayMode(e.target.value as any)} aria-label="Display mode">
+          <option value="standard">Standard</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
+        <button className={bigText ? 'on' : ''} onClick={() => setBigText(!bigText)} aria-pressed={bigText} title="Larger text">A+</button>
         <button onClick={onLegacy} title="Old v0.0 nurse console">v0.0 console</button>
       </div>
       {view === 'form'
         ? <NoticedForm key={key} onSubmit={submitNoticed} />
         : view === 'fam'
-        ? <FamilyPortal key={key} visits={visits} setVisits={setVisits} toast={toast} />
+        ? <FamilyPortal key={key} visits={visits} setVisits={setVisits} toast={toast} recapApproved={recapApproved}
+            onFlag={(line, note) => { setFamilyFlags((f) => [...f, { line, note }]); log(`Family flagged the recap line "${line}" for review`); }} />
         : isCharge(viewAs)
           ? <ChargeBoard tasks={tasks} approvals={approvals} hand={hand} audit={audit} onDecide={decide}
-              noticed={noticed} boxEmpty={boxEmpty} onScan={scanSlips} onNoticedTask={noticedToTask} onNoticedHandoff={noticedToHandoff} onNoticedReview={reviewNoticed} />
+              noticed={noticed} boxEmpty={boxEmpty} onScan={scanSlips} onNoticedTask={noticedToTask} onNoticedHandoff={noticedToHandoff} onNoticedReview={reviewNoticed}
+              recapApproved={recapApproved} onApproveRecap={() => { setRecapApproved(true); log(`${staffShort('s4')} approved Kamala Rao's weekly recap and sent it to her family`); toast('Recap approved and sent to Anjali'); }}
+              familyFlags={familyFlags} urgent={noticed.filter((n) => urgentIds.includes(n.id))} onAckUrgent={(id) => { setUrgentIds((u) => u.filter((x) => x !== id)); log(`${staffShort('s4')} responded to an urgent I Noticed`); }} />
           : <CareTeamView key={`${key}-${viewAs}`} staffId={viewAs} onAcceptPlan={applyPlan} onRequestApproval={requestPlanApproval} onPass={passTask} onRespond={respond}
               tasks={tasks} setTasks={setTasks} notes={notes} read={read} setRead={setRead} hand={hand} setHand={setHand} approved={approved} setApproved={setApproved} toast={toast} />}
       {msg && <div className="toast">{msg}</div>}

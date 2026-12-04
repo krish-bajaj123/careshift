@@ -133,3 +133,69 @@ export const KAMALA_WEEK: WeekDay[] = raw.kamala_week.map((d: any, i: number) =>
 
 export const resLabel = (ids: string[]) =>
   ids.map((x) => `Rm ${RESIDENTS[x].room}`).join(', ') + (ids.length === 1 ? ` · ${RESIDENTS[ids[0]].name}` : '');
+
+/* ---------- V.2 (PO2 round 2): grounded family recap ---------- */
+
+/** A nurse-reviewed staff note the family recap is built from. */
+export interface SourceNote { id: string; date: string; time: string; by: string; role: string; text: string; reviewed_by: string }
+export interface RecapItem { title: string; detail?: string; action?: string; sources: string[] }
+export const KAMALA_NOTES: Record<string, SourceNote> = Object.fromEntries((raw as any).kamala_notes.map((n: SourceNote) => [n.id, n]));
+export const KAMALA_RECAP: { sentence: string; sentence_sources: string[]; went_well: RecapItem[]; support: RecapItem[] } = (raw as any).kamala_recap;
+
+/* ---------- V.2: deferral patterns for the charge nurse ---------- */
+
+export interface PastHandoff { date: string; shift: string; by: string; resident: string; title: string }
+export const HANDOFF_HISTORY: PastHandoff[] = (raw as any).handoff_history;
+
+/** Thresholds kept in one place so they are easy to tune with a real unit. */
+export const PATTERN = { sameTaskInARow: 3, staffShifts: 4, staffMin: 4, staffTimesTypical: 2 };
+
+export interface DeferralPattern { kind: 'task' | 'staff'; key: string; title: string; detail: string; suggestion: string }
+
+const taskKey = (title: string) => title.split(/[ ,—]/)[0].toLowerCase();
+
+/**
+ * D8 step-up: flag repeated deferrals without ranking anyone.
+ * - task: the same task for the same resident handed off on PATTERN.sameTaskInARow shifts in a row
+ * - staff: one person handed off at least PATTERN.staffMin tasks over their last shifts and at
+ *   least PATTERN.staffTimesTypical times the typical (median) count, which usually means
+ *   their assignment is too heavy, not that they are doing badly
+ * Shown only to the charge nurse, worded as "check in", never as a list or score.
+ */
+export function deferralPatterns(history: PastHandoff[], today: { res: string[]; title: string }[], todayLabel = 'Today'): DeferralPattern[] {
+  const out: DeferralPattern[] = [];
+  const all = [...history, ...today.map((h) => ({ date: todayLabel, shift: 'day', by: '', resident: h.res[0], title: h.title }))];
+  const shifts = [...new Set(all.map((h) => h.date))];
+  const byTask = new Map<string, PastHandoff[]>();
+  for (const h of all) {
+    const k = `${h.resident}|${taskKey(h.title)}`;
+    byTask.set(k, [...(byTask.get(k) ?? []), h]);
+  }
+  for (const [k, hs] of byTask) {
+    // count the run of consecutive shifts (most recent backwards) with this task handed off
+    let run = 0;
+    for (let i = shifts.length - 1; i >= 0 && hs.some((h) => h.date === shifts[i]); i--) run++;
+    if (run >= PATTERN.sameTaskInARow) {
+      const r = RESIDENTS[hs[0].resident];
+      const dates = hs.slice(-run).map((h) => h.date.split(' ')[0]);
+      out.push({ kind: 'task', key: k, title: `${hs[0].title.split(/[,—]/)[0]} for ${r.name} (Rm ${r.room})`,
+        detail: `Passed to the next shift ${run} shifts in a row (${dates.join(', ')}).`,
+        suggestion: 'Try a different time of day or a different staff member, or talk to the family about what works for them.' });
+    }
+  }
+  // staff counts use past shifts only: today's live hand-offs don't record who made them yet
+  const recent = [...new Set(history.map((h) => h.date))].slice(-PATTERN.staffShifts);
+  const counts = new Map<string, number>();
+  for (const h of history) if (h.by && recent.includes(h.date)) counts.set(h.by, (counts.get(h.by) ?? 0) + 1);
+  const psw = Object.values(STAFF).filter((s: any) => s.shift === shiftNow.id && !s.charge_nurse).map((s: any) => s.id);
+  const sorted = psw.map((id) => counts.get(id) ?? 0).sort((a, b) => a - b);
+  const typical = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  for (const [id, n] of counts) {
+    if (n >= PATTERN.staffMin && n >= Math.max(1, typical) * PATTERN.staffTimesTypical) {
+      out.push({ kind: 'staff', key: id, title: `${staffShort(id)} may have too much on their list`,
+        detail: `${n} tasks handed off over their last ${PATTERN.staffShifts} shifts (typical on this unit: ${typical}).`,
+        suggestion: 'Check in privately and consider a lighter assignment. This is about workload, not performance.' });
+    }
+  }
+  return out;
+}
