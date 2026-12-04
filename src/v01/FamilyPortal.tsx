@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import markImg from './assets/careshift-mark.png';
 import bearImg from './assets/bear.png';
-import { KAMALA_WEEK } from './data';
+import { KAMALA_WEEK, KAMALA_NOTES, KAMALA_RECAP, RecapItem } from './data';
 
 export interface Visit { when: string; place: string }
 
-export function FamilyPortal({ visits, setVisits, toast }: { visits: Visit[]; setVisits: (f: (v: Visit[]) => Visit[]) => void; toast: (m: string) => void }) {
+export function FamilyPortal({ visits, setVisits, toast, recapApproved, onFlag }: {
+  visits: Visit[]; setVisits: (f: (v: Visit[]) => Visit[]) => void; toast: (m: string) => void;
+  /** V.2: the AI-drafted recap only shows after a nurse approves it */
+  recapApproved: boolean;
+  /** V.2: family says a recap line looks wrong; goes to the care team */
+  onFlag: (line: string, note: string) => void;
+}) {
   const [tab, setTab] = useState<'week' | 'visits' | 'notes'>('week');
   const [log, setLog] = useState(false);
   const [booking, setBooking] = useState(false);
@@ -21,18 +27,24 @@ export function FamilyPortal({ visits, setVisits, toast }: { visits: Visit[]; se
         <div className="fwrap">
           <div className="fcard"><div className="k">Mom's week</div><h2>Kamala Rao</h2>
             <div className="wk"><button onClick={() => toast("Earlier weeks aren't in this demo")}>‹</button>Mon Nov 2 – Sun Nov 8<button style={{ color: '#bbb' }}>›</button></div></div>
-          {/* Recap text is pre-written for v0.1; Kirpa's LLM will draft it from the week's logs. */}
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '16px 0' }}><img src={bearImg} alt="" style={{ width: 52, imageRendering: 'pixelated' }} /><div className="sent" style={{ margin: 0, flex: 1 }}><div className="k">The week in a sentence</div>A good week. Mom was social and ate well. Her sleep was a bit restless midweek.</div></div>
-          <h3>Mood this week</h3>
-          <div className="dots">{KAMALA_WEEK.map((d) => <div key={d.day}><div className={`dot d-${d.mood}`} />{d.day}</div>)}</div>
-          <div className="leg"><span>● Bright</span><span style={{ color: '#8a9555' }}>● Okay</span><span>○ Low</span></div>
-          <h3>☆ What went well</h3>
-          <div className="good"><b>Joined music hour three times</b>She sang along and asked for her favourite songs.</div>
-          <div className="good"><b>Ate well most days</b>Finished most meals, especially lunch.</div>
-          <div className="good"><b>Walked to the garden with help</b>On Tuesday and Thursday, with her walker.</div>
-          <h3>♡ Where she needed more support</h3>
-          <div className="sup"><b>Restless sleep on Tue and Wed</b><b style={{ display: 'inline', fontSize: 14 }}>What we're doing:</b> a quieter room at night and a warm drink before bed.</div>
-          <div className="sup"><b>Drank less than usual on Wednesday</b><b style={{ display: 'inline', fontSize: 14 }}>What we're doing:</b> offering drinks more often. She was back on track by Thursday.</div>
+          {/* V.2: the recap is drafted by AI from nurse-reviewed notes, checked by the charge nurse, and every line cites its notes. */}
+          {!recapApproved ? (
+            <div className="sent" style={{ margin: '16px 0' }}><div className="k">This week's recap</div>
+              Mom's recap for Nov 2–8 is being checked by her care team. You'll see it here as soon as a nurse approves it.
+              <div className="sm" style={{ marginTop: 6 }}>The day-by-day log below is already available.</div></div>
+          ) : (
+            <>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '16px 0 6px' }}><img className="keep-color" src={bearImg} alt="" style={{ width: 52, imageRendering: 'pixelated' }} /><div className="sent" style={{ margin: 0, flex: 1 }}><div className="k">The week in a sentence</div>{KAMALA_RECAP.sentence}</div></div>
+              <div className="prov">✓ Written with AI from {Object.keys(KAMALA_NOTES).length} staff notes, each reviewed by a nurse. Checked by Grace L., charge nurse, before it was sent. Tap any line to see the notes behind it.</div>
+              <h3>Mood this week</h3>
+              <div className="dots">{KAMALA_WEEK.map((d) => <div key={d.day}><div className={`dot d-${d.mood}`} />{d.day}</div>)}</div>
+              <div className="leg"><span>● Bright</span><span style={{ color: '#8a9555' }}>● Okay</span><span>○ Low</span></div>
+              <h3>☆ What went well</h3>
+              {KAMALA_RECAP.went_well.map((it) => <Cited key={it.title} cls="good" item={it} onFlag={onFlag} toast={toast} />)}
+              <h3>♡ Where she needed more support</h3>
+              {KAMALA_RECAP.support.map((it) => <Cited key={it.title} cls="sup" item={it} onFlag={onFlag} toast={toast} />)}
+            </>
+          )}
           <button className="lnk" onClick={() => setLog(!log)}>See the day-by-day log</button>
           {log && (
             <div className="log">
@@ -68,6 +80,38 @@ export function FamilyPortal({ visits, setVisits, toast }: { visits: Visit[]; se
       </div>
 
       {booking && <BookSheet onCancel={() => setBooking(false)} onBook={(v) => { setVisits((vs) => [...vs, v]); setBooking(false); toast('Visit booked — the care team can see it'); }} />}
+    </div>
+  );
+}
+
+/** One recap line plus the nurse-reviewed notes it came from (D8: grounded citations). */
+function Cited({ item, cls, onFlag, toast }: { item: RecapItem; cls: string; onFlag: (line: string, note: string) => void; toast: (m: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [flagging, setFlagging] = useState(false);
+  const [why, setWhy] = useState('');
+  return (
+    <div className={cls}>
+      <b>{item.title}</b>
+      {item.detail}
+      {item.action && <><b style={{ display: 'inline', fontSize: 14 }}>What we're doing:</b> {item.action}</>}
+      <div className="cite-row">
+        <button className="cite" onClick={() => setOpen(!open)} aria-expanded={open}>📄 Based on {item.sources.length} staff note{item.sources.length > 1 ? 's' : ''} {open ? '▴' : '▾'}</button>
+        <button className="cite" onClick={() => setFlagging(!flagging)}>Something not right?</button>
+      </div>
+      {open && (
+        <div className="cites">
+          {item.sources.map((id) => {
+            const n = KAMALA_NOTES[id];
+            return <div key={id} className="cite-note"><span className="sm">{n.date} · {n.time} · {n.by}, {n.role}</span><br />"{n.text}"<br /><span className="sm">✓ Reviewed by {n.reviewed_by}</span></div>;
+          })}
+        </div>
+      )}
+      {flagging && (
+        <div className="cites">
+          <textarea rows={2} value={why} placeholder="e.g. She told me she didn't go to music on Saturday" onChange={(e) => setWhy(e.target.value)} />
+          <div className="foot"><button className="btn pri" onClick={() => { onFlag(item.title, why.trim() || 'No details'); setFlagging(false); setWhy(''); toast('Sent to the care team. A nurse will check the notes and get back to you.'); }}>Send to care team</button></div>
+        </div>
+      )}
     </div>
   );
 }

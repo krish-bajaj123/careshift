@@ -126,3 +126,40 @@
 .v01 .side .noticed .btn,.v01 .side h3 .btn{width:auto;margin-top:0}
 .v01 .side .noticed select{flex:1 1 100%}
 .v01 .side h3 .btn{white-space:nowrap}
+
+/* V.2: grounded family recap */
+.v01 .prov{font-size:13px;color:#4f5a2a;background:#eef1e2;border-radius:8px;padding:8px 10px;margin:6px 0 4px}
+.v01 .cite-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.v01 .cite{background:none;border:none;padding:0;font:inherit;font-size:13px;color:#4f5a2a;text-decoration:underline;cursor:pointer}
+.v01 .cites{margin-top:8px;border-left:3px solid var(--sage);padding-left:10px}
+.v01 .cite-note{font-size:14px;margin:6px 0;line-height:1.35}
+.v01 .cites textarea{width:100%;box-sizing:border-box;border:1.5px solid #bbb;border-radius:7px;padding:8px;font:inherit}
+.v01 .urgent-bar{margin:0 20px 10px;background:#fbeeee;border:2px solid var(--red);border-radius:8px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}
+.v01 .urgent-bar .btn{padding:6px 12px;font-size:13px;margin-left:auto}
+.v01 .note.pattern{border-left:4px solid #c9a227}
+
+/* V.2 (D8): display options for older tablets, night shifts and low vision */
+html.cs-dark{filter:invert(.9) hue-rotate(180deg);background:#111}
+html.cs-dark img.keep-color{filter:invert(1) hue-rotate(180deg)}
+.v01.disp-contrast{--mute:#1a1a1a;--line:#000;--sage:#9fb05a;--peach:#ffd29a;--peach2:#fff3e2;--olive:#2f3d00;--red:#8a0000;--redbg:#ffd6d0}
+.v01.disp-contrast .task,.v01.disp-contrast .note,.v01.disp-contrast .noticed,.v01.disp-contrast .good,.v01.disp-contrast .sup{border:2px solid #000}
+.v01.disp-contrast .sm,.v01.disp-contrast .task .m{color:#111}
+.v01.disp-contrast .btn{border-width:3px}
+.v01.big #care,.v01.big #fam,.v01.big .form-phone{zoom:1.15}
+.v01 .demo .disp{display:inline-flex;gap:4px;align-items:center}
+.v01 .demo select{font:inherit;padding:3px 4px;border-radius:6px}
+
+/* V.2: printable paper slip */
+.v01 .pslip{max-width:720px;margin:12px auto;background:#fff;border:2px dashed #555;border-radius:8px;padding:16px 20px;font-size:14px;line-height:1.6;page-break-inside:avoid}
+.v01 .phead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #000;margin-bottom:8px}
+.v01 .phead b{font-size:22px}
+.v01 .pbox{white-space:nowrap;margin-right:6px}
+.v01 .purgent{border:2px solid #000;padding:4px 8px;margin:6px 0;font-weight:700}
+.v01 .pfoot{font-size:12px;color:#444;margin-top:6px}
+@media print{
+  body *{visibility:hidden}
+  .print-area,.print-area *{visibility:visible}
+  .print-area{position:absolute;left:0;top:0;width:100%}
+  .noprint{display:none!important}
+  html.cs-dark{filter:none}
+}

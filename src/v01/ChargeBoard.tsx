@@ -1,6 +1,7 @@
 import React from 'react';
 import logoImg from './assets/careshift-logo.png';
-import { Approval, AuditRow, Noticed, SHIFT, SHIFT_MIN, STAFF, Task, onShiftStaff, resLabel, staffShort, taskDuration } from './data';
+import { Approval, AuditRow, Noticed, SHIFT, SHIFT_MIN, STAFF, Task, onShiftStaff, resLabel, staffShort, taskDuration, HANDOFF_HISTORY, KAMALA_NOTES, KAMALA_RECAP, deferralPatterns } from './data';
+import { fhirBundle, shiftCsv, download } from './ehrExport';
 import type { HandItem } from './CareTeamView';
 
 interface Props {
@@ -15,6 +16,12 @@ interface Props {
   onNoticedTask: (id: string, to: string) => void;
   onNoticedHandoff: (id: string) => void;
   onNoticedReview: (id: string) => void;
+  /** V.2 */
+  recapApproved: boolean;
+  onApproveRecap: () => void;
+  familyFlags: { line: string; note: string }[];
+  urgent: Noticed[];
+  onAckUrgent: (id: string) => void;
 }
 
 const left = SHIFT_MIN.end - SHIFT_MIN.now;
@@ -23,7 +30,10 @@ const left = SHIFT_MIN.end - SHIFT_MIN.now;
  * Charge nurse board: unit-wide plan, coverage gaps, pending approvals and
  * escalations. Workload is shown per unit and per role on shift, never ranked.
  */
-export function ChargeBoard({ tasks, approvals, hand, audit, onDecide, noticed, boxEmpty, onScan, onNoticedTask, onNoticedHandoff, onNoticedReview }: Props) {
+export function ChargeBoard({ tasks, approvals, hand, audit, onDecide, noticed, boxEmpty, onScan, onNoticedTask, onNoticedHandoff, onNoticedReview, recapApproved, onApproveRecap, familyFlags, urgent, onAckUrgent }: Props) {
+  const [exporting, setExporting] = React.useState(false);
+  const [recapOpen, setRecapOpen] = React.useState(false);
+  const patterns = deferralPatterns(HANDOFF_HISTORY, hand.filter((h) => h.kind === 'handoff'));
   const me = STAFF.s4;
   const staff = onShiftStaff().filter((s: any) => !s.charge_nurse);
   const open = tasks.filter((t) => t.status === 'open');
@@ -48,9 +58,16 @@ export function ChargeBoard({ tasks, approvals, hand, audit, onDecide, noticed, 
         <div className="logo"><img src={logoImg} alt="CareShift" style={{ width: 170 }} /></div>
       </div>
 
+      {urgent.map((n) => (
+        <div key={n.id} className="urgent-bar" role="alert">
+          <b>⚑ Urgent I Noticed · {resLabel([n.res])}</b> "{n.detail}" ({n.by}, {n.when}). Sent right away, not held for the huddle.
+          <button className="btn" onClick={() => onAckUrgent(n.id)}>I'm on it</button>
+        </div>
+      ))}
       <div className="main">
         <div className="listwrap"><div className="list">
-          <h3 style={{ margin: '10px 4px' }}>Unit plan</h3>
+          <h3 style={{ margin: '10px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>Unit plan
+            <button className="btn" style={{ padding: '5px 10px', fontSize: 13 }} onClick={() => setExporting(true)}>⇪ Export shift to EHR</button></h3>
           {staff.map((s: any) => {
             const theirs = open.filter((t) => t.assignee === s.id).sort((a, b) => a.due.localeCompare(b.due, undefined, { numeric: true }));
             return (
@@ -98,15 +115,63 @@ export function ChargeBoard({ tasks, approvals, hand, audit, onDecide, noticed, 
             <div key={i} className="note"><b>Escalation · {e.title || 'Note'}</b>{resLabel(e.res)}<br />{e.note}</div>
           ))}
           {!pending.length && !gaps.length && !escalations.length && <p className="sm">Nothing needs you right now.</p>}
+          <h3 style={{ margin: '14px 0 6px' }}>Family recap to check <span className="sm" style={{ fontWeight: 400 }}>· AI draft</span></h3>
+          <div className="note">
+            <b>Kamala Rao (Rm 214) · Nov 2–8</b>
+            {recapApproved ? <span className="sm">✓ Approved and sent to Anjali (daughter).</span> : <span className="sm">Drafted from {Object.keys(KAMALA_NOTES).length} nurse-reviewed notes. Families only see it after you approve.</span>}
+            <button className="cite" style={{ display: 'block', marginTop: 6 }} onClick={() => setRecapOpen(!recapOpen)}>{recapOpen ? 'Hide draft ▴' : 'Read draft with sources ▾'}</button>
+            {recapOpen && (
+              <div className="cites">
+                <div><i>{KAMALA_RECAP.sentence}</i></div>
+                {[...KAMALA_RECAP.went_well, ...KAMALA_RECAP.support].map((it) => (
+                  <div key={it.title} className="cite-note"><b>{it.title}</b> <span className="sm">← {it.sources.map((id) => `${KAMALA_NOTES[id].date.split(' ')[0]} ${KAMALA_NOTES[id].time} (${KAMALA_NOTES[id].by})`).join('; ')}</span></div>
+                ))}
+              </div>
+            )}
+            {!recapApproved && <div className="foot" style={{ marginTop: 8 }}><button className="btn pri" onClick={onApproveRecap}>Approve & send to family</button></div>}
+          </div>
+          {familyFlags.map((f, i) => <div key={i} className="note"><b style={{ color: 'var(--red)' }}>Family flagged a recap line</b>"{f.line}": {f.note}<div className="sm">Check the notes behind it and reply to the family.</div></div>)}
+
+          <h3 style={{ margin: '14px 0 6px' }}>Patterns to check <span className="sm" style={{ fontWeight: 400 }}>· only you see this</span></h3>
+          {patterns.length === 0 && <p className="sm">No repeated deferrals.</p>}
+          {patterns.map((p) => (
+            <div key={p.key} className="note pattern"><b>{p.kind === 'task' ? '↻ ' : '⚖ '}{p.title}</b>{p.detail}<div className="sm" style={{ marginTop: 4 }}>{p.suggestion}</div></div>
+          ))}
+          <p className="sm" style={{ margin: '0 0 4px' }}>Flags repeated hand-offs early (the same task 3 shifts in a row, or one person handing off twice the usual amount). Not a ranking.</p>
+
           <NoticedInbox items={noticed} staff={staff} boxEmpty={boxEmpty} onScan={onScan} onTask={onNoticedTask} onHandoff={onNoticedHandoff} onReview={onNoticedReview} />
           <h3 style={{ margin: '14px 0 6px' }}>Audit trail</h3>
           {audit.length === 0 && <p className="sm">Every move, approval and decline is logged here.</p>}
           {[...audit].reverse().slice(0, 8).map((r, i) => <div key={i} className="sm" style={{ padding: '3px 0' }}>{r.at} · {r.text}</div>)}
         </div>
       </div>
+      {exporting && <ExportSheet tasks={tasks} hand={hand} noticed={noticed} onClose={() => setExporting(false)} />}
     </div>
   );
 }
+
+/** Preview of the EHR export (FHIR R4 + CSV). Nothing is sent: the files download for import. */
+function ExportSheet({ tasks, hand, noticed, onClose }: { tasks: Task[]; hand: any[]; noticed: Noticed[]; onClose: () => void }) {
+  const bundle = fhirBundle(tasks, hand, noticed);
+  const count = (t: string) => bundle.entry.filter((e: any) => e.resource.resourceType === t).length;
+  return (
+    <div className="scrim" onClick={onClose}><div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <h3>Export shift to the charting system</h3>
+      <p className="sm">So staff don't chart twice. In a real home this would post to PointClickCare's FHIR API after you sign off. Here it downloads the files.</p>
+      <div className="fields">
+        <div className="row2"><span>Tasks → FHIR <b>Task</b> (status, owner, refusal reason)</span><b>{count('Task')}</b></div>
+        <div className="row2"><span>Handoff items & reviewed notes → <b>Communication</b></span><b>{count('Communication')}</b></div>
+        <div className="row2"><span>Reviewed I Noticed items → <b>Observation</b></span><b>{count('Observation')}</b></div>
+      </div>
+      <p className="sm">Only nurse-reviewed items are exported. Unreviewed I Noticed items stay in CareShift.</p>
+      <div className="foot">
+        <button className="btn" onClick={() => download('careshift-shift-2026-11-10.csv', shiftCsv(tasks), 'text/csv')}>Download CSV</button>
+        <button className="btn pri" onClick={() => download('careshift-shift-2026-11-10.fhir.json', JSON.stringify(bundle, null, 2), 'application/fhir+json')}>Download FHIR (JSON)</button>
+      </div>
+    </div></div>
+  );
+}
+
 
 /**
  * The "I Noticed" list: QR form replies and scanned paper slips land here as one

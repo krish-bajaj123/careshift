@@ -1394,5 +1394,246 @@
       "by": "Ana, dietary aide",
       "source": "slip"
     }
+  ],
+  "kamala_notes": [
+    {
+      "id": "k1",
+      "date": "Mon Nov 2",
+      "time": "11:10 am",
+      "by": "Priya N.",
+      "role": "PSW",
+      "text": "Joined music hour and sang along to her favourite songs.",
+      "reviewed_by": "Maria S., RPN"
+    },
+    {
+      "id": "k2",
+      "date": "Mon Nov 2",
+      "time": "12:40 pm",
+      "by": "Priya N.",
+      "role": "PSW",
+      "text": "Ate all of her lunch.",
+      "reviewed_by": "Maria S., RPN"
+    },
+    {
+      "id": "k3",
+      "date": "Tue Nov 3",
+      "time": "3:20 am",
+      "by": "Joanne P.",
+      "role": "RPN",
+      "text": "Woke 3 times overnight, settled with reassurance.",
+      "reviewed_by": "Joanne P., RPN"
+    },
+    {
+      "id": "k4",
+      "date": "Tue Nov 3",
+      "time": "2:05 pm",
+      "by": "Daniel O.",
+      "role": "PSW",
+      "text": "Walked to the garden with her walker, one staff helping.",
+      "reviewed_by": "Maria S., RPN"
+    },
+    {
+      "id": "k5",
+      "date": "Wed Nov 4",
+      "time": "2:50 am",
+      "by": "Joanne P.",
+      "role": "RPN",
+      "text": "Restless, woke 4 times and asked for her daughter.",
+      "reviewed_by": "Joanne P., RPN"
+    },
+    {
+      "id": "k6",
+      "date": "Wed Nov 4",
+      "time": "4:30 pm",
+      "by": "Maria S.",
+      "role": "RPN",
+      "text": "Drank less than usual today (about 3 cups). Offering drinks every hour.",
+      "reviewed_by": "Maria S., RPN"
+    },
+    {
+      "id": "k7",
+      "date": "Wed Nov 4",
+      "time": "9:00 pm",
+      "by": "Tom B.",
+      "role": "PSW",
+      "text": "Moved to a quieter room for the night, warm drink at bedtime.",
+      "reviewed_by": "Joanne P., RPN"
+    },
+    {
+      "id": "k8",
+      "date": "Thu Nov 5",
+      "time": "7:15 am",
+      "by": "Joanne P.",
+      "role": "RPN",
+      "text": "Slept through the night.",
+      "reviewed_by": "Joanne P., RPN"
+    },
+    {
+      "id": "k9",
+      "date": "Thu Nov 5",
+      "time": "11:20 am",
+      "by": "Priya N.",
+      "role": "PSW",
+      "text": "Music hour, asked for her favourite songs.",
+      "reviewed_by": "Maria S., RPN"
+    },
+    {
+      "id": "k10",
+      "date": "Thu Nov 5",
+      "time": "2:10 pm",
+      "by": "Daniel O.",
+      "role": "PSW",
+      "text": "Garden walk with her walker.",
+      "reviewed_by": "Maria S., RPN"
+    },
+    {
+      "id": "k11",
+      "date": "Thu Nov 5",
+      "time": "4:00 pm",
+      "by": "Maria S.",
+      "role": "RPN",
+      "text": "Fluids back to her usual amount.",
+      "reviewed_by": "Maria S., RPN"
+    },
+    {
+      "id": "k12",
+      "date": "Fri Nov 6",
+      "time": "12:30 pm",
+      "by": "Priya N.",
+      "role": "PSW",
+      "text": "Finished breakfast and lunch.",
+      "reviewed_by": "Maria S., RPN"
+    },
+    {
+      "id": "k13",
+      "date": "Sat Nov 7",
+      "time": "11:15 am",
+      "by": "Priya N.",
+      "role": "PSW",
+      "text": "Joined music hour.",
+      "reviewed_by": "Maria S., RPN"
+    }
+  ],
+  "kamala_recap": {
+    "sentence": "A good week. Mom was social and ate well. Her sleep was a bit restless midweek.",
+    "sentence_sources": [
+      "k1",
+      "k2",
+      "k3",
+      "k5",
+      "k12"
+    ],
+    "went_well": [
+      {
+        "title": "Joined music hour three times",
+        "detail": "She sang along and asked for her favourite songs.",
+        "sources": [
+          "k1",
+          "k9",
+          "k13"
+        ]
+      },
+      {
+        "title": "Ate well most days",
+        "detail": "Finished most meals, especially lunch.",
+        "sources": [
+          "k2",
+          "k12"
+        ]
+      },
+      {
+        "title": "Walked to the garden with help",
+        "detail": "On Tuesday and Thursday, with her walker.",
+        "sources": [
+          "k4",
+          "k10"
+        ]
+      }
+    ],
+    "support": [
+      {
+        "title": "Restless sleep on Tue and Wed",
+        "action": "a quieter room at night and a warm drink before bed.",
+        "sources": [
+          "k3",
+          "k5",
+          "k7",
+          "k8"
+        ]
+      },
+      {
+        "title": "Drank less than usual on Wednesday",
+        "action": "offering drinks more often. She was back on track by Thursday.",
+        "sources": [
+          "k6",
+          "k11"
+        ]
+      }
+    ]
+  },
+  "handoff_history": [
+    {
+      "date": "Fri Nov 6",
+      "shift": "day",
+      "by": "s2",
+      "resident": "r210",
+      "title": "Lunch assistance"
+    },
+    {
+      "date": "Fri Nov 6",
+      "shift": "day",
+      "by": "s2",
+      "resident": "r216",
+      "title": "Afternoon walk"
+    },
+    {
+      "date": "Sat Nov 7",
+      "shift": "day",
+      "by": "s1",
+      "resident": "r212",
+      "title": "Bath"
+    },
+    {
+      "date": "Sat Nov 7",
+      "shift": "day",
+      "by": "s2",
+      "resident": "r218",
+      "title": "Music hour escort"
+    },
+    {
+      "date": "Sun Nov 8",
+      "shift": "day",
+      "by": "s2",
+      "resident": "r212",
+      "title": "Bath"
+    },
+    {
+      "date": "Sun Nov 8",
+      "shift": "day",
+      "by": "s2",
+      "resident": "r210",
+      "title": "Nail care"
+    },
+    {
+      "date": "Mon Nov 9",
+      "shift": "day",
+      "by": "s1",
+      "resident": "r212",
+      "title": "Bath"
+    },
+    {
+      "date": "Mon Nov 9",
+      "shift": "day",
+      "by": "s2",
+      "resident": "r216",
+      "title": "Afternoon walk"
+    },
+    {
+      "date": "Mon Nov 9",
+      "shift": "day",
+      "by": "s1",
+      "resident": "r208",
+      "title": "Hair wash"
+    }
   ]
 }

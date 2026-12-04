@@ -145,7 +145,7 @@ export function CareTeamView(p: Props) {
               <button className="btn" onClick={() => { p.setRead(true); p.toast('Notes marked as read'); }}>{p.read ? `✓ Read at ${SHIFT.now}` : 'Got it — mark as read'}</button>
             </div>
           </div>
-          <div className="tip"><img src={bearImg} alt="" style={{ width: 64, height: 'auto', imageRendering: 'pixelated' }} /><div className="bubble">Can't finish something? Tap <b>Hand off</b> — it moves to the next shift's list with your note.</div></div>
+          <div className="tip"><img className="keep-color" src={bearImg} alt="" style={{ width: 64, height: 'auto', imageRendering: 'pixelated' }} /><div className="bubble">Can't finish something? Tap <b>Hand off</b> — it moves to the next shift's list with your note.</div></div>
         </>
       )}
 
